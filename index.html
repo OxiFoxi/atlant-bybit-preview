@@ -461,7 +461,7 @@ tkFetch();route();pull();pullHealth();setInterval(pull,10000);setInterval(pullHe
 window.V=window.V||{};window.V.ov=window.V.ov||{ema20:1,ema50:0,bb:0};window.V.fib=window.V.fib||0;window.V.tool=window.V.tool||"";window.V.rl=window.V.rl||null;
 const TFMIN={"1":1,"5":5,"15":15,"60":60,"240":240,"D":1440};
 window.TK=window.TK||{d:{},t:0,ready:0};
-function tkFetch(){try{fetch("https://api.bybit.com/v5/market/tickers?category=linear").then(r=>r.json()).then(j=>{const L=(j.result&&j.result.list)||[];const d={};for(const t of L){if(!/USDT$/.test(t.symbol))continue;d[t.symbol]={px:+t.lastPrice,ch:+t.price24hPcnt,v:+t.volume24h,to:+t.turnover24h}}window.TK.d=d;window.TK.t=Date.now();window.TK.ready=1;idleDraw()}).catch(()=>{})}catch(e){}}
+function tkFetch(){try{fetch("https://api.bybit.com/v5/market/tickers?category=linear").then(r=>r.json()).then(j=>{const L=(j.result&&j.result.list)||[];const d={};for(const t of L){if(!/USDT$/.test(t.symbol))continue;d[t.symbol]={px:+t.lastPrice,ch:+t.price24hPcnt*100,v:+t.volume24h,to:+t.turnover24h}}window.TK.d=d;window.TK.t=Date.now();window.TK.ready=1;idleDraw()}).catch(()=>{})}catch(e){}}
 setInterval(()=>{if(!window.TK.t||Date.now()-window.TK.t>45000)tkFetch()},15000);
 function tk(sym){const T=window.TK.d||{};if(T[sym])return T[sym];const S=(typeof D!=="undefined"&&D&&D.tk24)||{};if(S[sym])return S[sym];return null}
 function tfLabel(ts,tf){const d=new Date(ts),z=n=>String(n).padStart(2,"0");const s=z(d.getDate())+"."+z(d.getMonth()+1)+" "+z(d.getHours())+":"+z(d.getMinutes());const m=TFMIN[tf]||1;if(tf=="D")return s+" (день)";const e=new Date(ts+m*60000),e2=z(e.getDate())+"."+z(e.getMonth()+1)+" "+z(e.getHours())+":"+z(e.getMinutes());return s+" → "+e2}
@@ -515,13 +515,13 @@ function drawMap(){
  const D2={};for(const k of Object.keys(window.TK.d||{}))D2[k]=window.TK.d[k];const SRV=(typeof D!=="undefined"&&D&&D.tk24)||{};for(const k of Object.keys(SRV))if(!D2[k])D2[k]=SRV[k];
  const arr=Object.keys(D2).map(s=>({s:s,v:D2[s].to||D2[s].to24||0,ch:D2[s].ch||0,px:D2[s].px||0})).filter(a=>a.v>0).sort((a,b)=>b.v-a.v).slice(0,44);
  // площадь плитки ~ sqrt(оборот): иначе BTC занимает две трети карты
- arr.forEach(a=>a.v=Math.sqrt(a.v));
+ arr.forEach(a=>{a.to=a.v;a.v=Math.sqrt(a.v)});
  if(!arr.length){x.fillStyle="#8fa0b8";x.font="26px sans-serif";x.fillText("Загружаю тикеры Bybit…",20,50);$("mapinfo").textContent="";return}
  const rects=treemap(arr,4,4,w-8,h-8);window.MAPRECTS=rects;
  rects.forEach(r=>{const a=r.d,g=Math.max(-1,Math.min(1,a.ch/6));const flat=Math.abs(a.ch)<0.25;const base=flat?[52,58,70]:(g>=0?[16,60,44]:[60,22,32]);
   const t=Math.abs(g);x.fillStyle="rgb("+Math.round(base[0]+t*(g>=0?30:60))+","+Math.round(base[1]+t*(g>=0?120:10))+","+Math.round(base[2]+t*(g>=0?80:16))+")";
   x.fillRect(r.x,r.y,r.w,r.h);x.strokeStyle="#121826";x.lineWidth=2;x.strokeRect(r.x,r.y,r.w,r.h);
-  if(r.w>90&&r.h>44){x.fillStyle="#e6edf7";x.font="bold 24px sans-serif";x.fillText(a.s.replace("USDT",""),r.x+8,r.y+26);x.font="20px sans-serif";x.fillStyle=flat?"#c3ccdb":(g>=0?"#8ff0c0":"#ffb0bb");x.fillText((a.ch>=0?"+":"")+a.ch.toFixed(2)+"%",r.x+8,r.y+50);x.fillStyle="#9fb0c8";x.font="17px sans-serif";x.fillText("об. 24ч "+(a.v>=1e6?(a.v/1e6).toFixed(1)+"M":(a.v>=1e3?(a.v/1e3).toFixed(0)+"K":a.v.toFixed(0)))+" USDT",r.x+8,r.y+72)}});
+  if(r.w>90&&r.h>44){x.fillStyle="#e6edf7";x.font="bold 24px sans-serif";x.fillText(a.s.replace("USDT",""),r.x+8,r.y+26);x.font="20px sans-serif";x.fillStyle=flat?"#c3ccdb":(g>=0?"#8ff0c0":"#ffb0bb");x.fillText((a.ch>=0?"+":"")+a.ch.toFixed(2)+"%",r.x+8,r.y+50);x.fillStyle="#9fb0c8";x.font="17px sans-serif";x.fillText("об. 24ч "+(a.to>=1e9?(a.to/1e9).toFixed(2)+" млрд":(a.to>=1e6?(a.to/1e6).toFixed(0)+" млн":(a.to/1e3).toFixed(0)+" тыс"))+" USDT",r.x+8,r.y+72)}});
  const mi=$("mapinfo");if(mi)mi.textContent=""}
 function mapClick(e){const c=$("cmap");if(!c)return;const r=c.getBoundingClientRect();const sx=c.width/r.width,sy=c.height/r.height;const x=(e.clientX-r.left)*sx,y=(e.clientY-r.top)*sy;
  for(const q of window.MAPRECTS){if(x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h){window.sel=q.d.s;window.selMap=1;window.V.view="chart";draw();window.scrollTo({top:document.querySelector("#p-positions").offsetTop-70,behavior:"smooth"});return}}}
